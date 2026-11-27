@@ -1,0 +1,265 @@
+// FitFuel - Prisma Schema
+// PostgreSQL via Neon
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum Role {
+  CUSTOMER
+  ADMIN
+}
+
+enum OrderStatus {
+  PENDING
+  CONFIRMED
+  PREPARING
+  READY
+  OUT_FOR_DELIVERY
+  DELIVERED
+  CANCELLED
+  REFUNDED
+}
+
+enum PaymentStatus {
+  PENDING
+  PAID
+  FAILED
+  REFUNDED
+  COD_PENDING
+}
+
+enum PaymentMethod {
+  RAZORPAY
+  COD
+  PICKUP
+}
+
+enum DeliveryMode {
+  DELIVERY
+  PICKUP
+}
+
+model User {
+  id            String    @id @default(uuid())
+  name          String
+  email         String    @unique
+  phone         String?
+  password      String
+  role          Role      @default(CUSTOMER)
+  isActive      Boolean   @default(true)
+  avatarUrl     String?
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
+
+  addresses     Address[]
+  orders        Order[]
+  feedback      Feedback[]
+  notifications Notification[]
+
+  @@index([email])
+  @@map("users")
+}
+
+model Address {
+  id           String   @id @default(uuid())
+  userId       String
+  label        String   @default("Home")
+  fullName     String
+  phone        String
+  addressLine1 String
+  addressLine2 String?
+  city         String
+  state        String
+  pincode      String
+  isDefault    Boolean  @default(false)
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  user   User    @relation(fields: [userId], references: [id], onDelete: Cascade)
+  orders Order[]
+
+  @@index([userId])
+  @@map("addresses")
+}
+
+model FoodCategory {
+  id          String   @id @default(uuid())
+  name        String   @unique
+  slug        String   @unique
+  description String?
+  imageUrl    String?
+  sortOrder   Int      @default(0)
+  isActive    Boolean  @default(true)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  foods Food[]
+
+  @@map("food_categories")
+}
+
+model Food {
+  id              String   @id @default(uuid())
+  categoryId      String
+  name            String
+  slug            String   @unique
+  description     String
+  ingredients     String
+  servingSize     String
+  calories        Decimal  @db.Decimal(8, 2)
+  protein         Decimal  @db.Decimal(8, 2)
+  carbohydrates   Decimal  @db.Decimal(8, 2)
+  fat             Decimal  @db.Decimal(8, 2)
+  price           Decimal  @db.Decimal(10, 2)
+  imageUrl        String?
+  imagePublicId   String?
+  isAvailable     Boolean  @default(true)
+  isVegetarian    Boolean  @default(false)
+  isFeatured      Boolean  @default(false)
+  popularityScore Int      @default(0)
+  totalOrders     Int      @default(0)
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+
+  category   FoodCategory @relation(fields: [categoryId], references: [id])
+  orderItems OrderItem[]
+  feedback   Feedback[]
+
+  @@index([categoryId])
+  @@index([isAvailable])
+  @@index([popularityScore])
+  @@map("foods")
+}
+
+model Order {
+  id              String        @id @default(uuid())
+  userId          String
+  addressId       String?
+  orderNumber     String        @unique
+  status          OrderStatus   @default(PENDING)
+  deliveryMode    DeliveryMode  @default(DELIVERY)
+  paymentMethod   PaymentMethod
+  paymentStatus   PaymentStatus @default(PENDING)
+  subtotal        Decimal       @db.Decimal(10, 2)
+  deliveryCharge  Decimal       @db.Decimal(10, 2) @default(0)
+  totalAmount     Decimal       @db.Decimal(10, 2)
+  deliveryAddress Json?
+  deliveryInstructions String?
+  estimatedDeliveryAt  DateTime?
+  deliveredAt     DateTime?
+  cancelReason    String?
+  adminNotes      String?
+  notificationSent Boolean     @default(false)
+  createdAt       DateTime     @default(now())
+  updatedAt       DateTime     @updatedAt
+
+  user     User        @relation(fields: [userId], references: [id])
+  address  Address?    @relation(fields: [addressId], references: [id])
+  items    OrderItem[]
+  payment  Payment?
+  feedback Feedback[]
+
+  @@index([userId])
+  @@index([status])
+  @@index([createdAt])
+  @@map("orders")
+}
+
+model OrderItem {
+  id          String  @id @default(uuid())
+  orderId     String
+  foodId      String
+  foodName    String
+  foodImage   String?
+  unitPrice   Decimal @db.Decimal(10, 2)
+  quantity    Int
+  subtotal    Decimal @db.Decimal(10, 2)
+  createdAt   DateTime @default(now())
+
+  order Order @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  food  Food  @relation(fields: [foodId], references: [id])
+
+  @@index([orderId])
+  @@index([foodId])
+  @@map("order_items")
+}
+
+model Payment {
+  id                  String        @id @default(uuid())
+  orderId             String        @unique
+  razorpayOrderId     String?       @unique
+  razorpayPaymentId   String?       @unique
+  razorpaySignature   String?
+  amount              Decimal       @db.Decimal(10, 2)
+  currency            String        @default("INR")
+  status              PaymentStatus @default(PENDING)
+  method              PaymentMethod
+  webhookVerified     Boolean       @default(false)
+  failureReason       String?
+  refundId            String?
+  refundAmount        Decimal?      @db.Decimal(10, 2)
+  refundedAt          DateTime?
+  createdAt           DateTime      @default(now())
+  updatedAt           DateTime      @updatedAt
+
+  order Order @relation(fields: [orderId], references: [id], onDelete: Cascade)
+
+  @@index([razorpayOrderId])
+  @@index([status])
+  @@map("payments")
+}
+
+model Feedback {
+  id         String   @id @default(uuid())
+  userId     String
+  foodId     String
+  orderId    String
+  rating     Int
+  comment    String?
+  adminReply String?
+  isPublished Boolean @default(true)
+  repliedAt  DateTime?
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+
+  user  User  @relation(fields: [userId], references: [id])
+  food  Food  @relation(fields: [foodId], references: [id])
+  order Order @relation(fields: [orderId], references: [id])
+
+  @@unique([userId, foodId, orderId])
+  @@index([foodId])
+  @@index([userId])
+  @@map("feedback")
+}
+
+model Notification {
+  id        String   @id @default(uuid())
+  userId    String?
+  type      String
+  title     String
+  message   String
+  data      Json?
+  isRead    Boolean  @default(false)
+  createdAt DateTime @default(now())
+
+  user User? @relation(fields: [userId], references: [id])
+
+  @@index([userId])
+  @@index([isRead])
+  @@map("notifications")
+}
+
+model AdminSetting {
+  id        String   @id @default(uuid())
+  key       String   @unique
+  value     String
+  updatedAt DateTime @updatedAt
+
+  @@map("admin_settings")
+}
