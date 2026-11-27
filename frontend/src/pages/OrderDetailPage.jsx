@@ -62,8 +62,8 @@ export default function OrderDetailPage() {
 
       {/* Tracker */}
       {!isCancelled && (
-        <div className="card p-6 mb-6">
-          <div className="flex items-center">
+        <div className="card p-4 sm:p-6 mb-6 overflow-x-auto">
+          <div className="flex items-center min-w-[420px]">
             {STATUS_STEPS.map((step, i) => (
               <React.Fragment key={step}>
                 <div className="flex flex-col items-center">

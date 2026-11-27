@@ -29,7 +29,7 @@ export default function AdminLayout() {
   const { adminNotifications, markAllRead } = useSocket() || {};
   const { isLight, toggleTheme } = useTheme();
   const navigate = useNavigate();
-  const [sidebarOpen, setSidebarOpen] = useState(true);
+  const [sidebarOpen, setSidebarOpen] = useState(() => typeof window !== "undefined" ? window.innerWidth >= 768 : true);
   const [notifOpen, setNotifOpen] = useState(false);
   const [dbNotifications, setDbNotifications] = useState([]);
 
@@ -86,9 +86,21 @@ export default function AdminLayout() {
   };
 
   return (
-    <div className="flex h-screen bg-brand-dark overflow-hidden">
+    <div className="flex h-screen bg-brand-dark overflow-hidden relative">
+      {/* Mobile Sidebar Backdrop */}
+      {sidebarOpen && (
+        <div
+          className="fixed inset-0 bg-black/60 z-40 md:hidden"
+          onClick={() => setSidebarOpen(false)}
+        />
+      )}
+
       {/* Sidebar */}
-      <aside className={`${sidebarOpen ? "w-60" : "w-16"} transition-all duration-300 bg-brand-card border-r border-brand-border flex flex-col shrink-0`}>
+      <aside
+        className={`${
+          sidebarOpen ? "translate-x-0 w-60" : "-translate-x-full md:translate-x-0 md:w-16 w-60"
+        } fixed md:static inset-y-0 left-0 z-50 transition-all duration-300 bg-brand-card border-r border-brand-border flex flex-col shrink-0`}
+      >
         {/* Logo */}
         <div className="p-4 border-b border-brand-border flex items-center gap-3">
           <div className="w-8 h-8 bg-brand-green rounded-lg flex items-center justify-center shrink-0">
@@ -182,7 +194,7 @@ export default function AdminLayout() {
               </button>
 
               {notifOpen && (
-                <div className="absolute right-0 mt-2 w-80 sm:w-96 bg-brand-card border border-brand-border rounded-2xl shadow-2xl overflow-hidden z-50">
+                <div className="absolute right-0 mt-2 w-[calc(100vw-2rem)] sm:w-96 max-w-sm bg-brand-card border border-brand-border rounded-2xl shadow-2xl overflow-hidden z-50">
                   <div className="px-4 py-3 border-b border-brand-border flex items-center justify-between">
                     <div>
                       <h3 className="font-bold text-sm">Order Notifications</h3>

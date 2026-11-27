@@ -137,6 +137,9 @@ export default function Navbar() {
         {menuOpen && (
           <div className="md:hidden border-t border-brand-border py-4 space-y-2">
             <Link to="/menu" onClick={() => setMenuOpen(false)} className="block px-4 py-2 nav-link">Menu</Link>
+            <Link to="/cart" onClick={() => setMenuOpen(false)} className="block px-4 py-2 nav-link">Cart ({totalItems})</Link>
+            {user && <Link to="/orders" onClick={() => setMenuOpen(false)} className="block px-4 py-2 nav-link">My Orders</Link>}
+            {user && <Link to="/profile" onClick={() => setMenuOpen(false)} className="block px-4 py-2 nav-link">Profile</Link>}
             {isAdmin && <Link to="/admin" onClick={() => setMenuOpen(false)} className="block px-4 py-2 text-brand-green font-medium">Admin Dashboard</Link>}
           </div>
         )}
