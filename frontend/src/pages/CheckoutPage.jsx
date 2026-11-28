@@ -271,50 +271,21 @@ export default function CheckoutPage() {
         </div>
       </div>
 
-      {/* ── Cash on Delivery Google Form + Booking Modal ────────────────────── */}
+      {/* ── Cash on Delivery Booking Modal ─────────────────────────────────── */}
       {showCodModal && (
         <div className="fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4" onClick={(e) => e.target === e.currentTarget && setShowCodModal(false)}>
-          <div className="bg-brand-card border-t-4 border-t-brand-green border border-brand-border rounded-2xl w-full max-w-2xl max-h-[92vh] overflow-y-auto p-6 shadow-2xl animate-fade-in">
-            <div className="flex items-center justify-between mb-3">
+          <div className="bg-brand-card border-t-4 border-t-brand-green border border-brand-border rounded-2xl w-full max-w-xl max-h-[90vh] overflow-y-auto p-6 shadow-2xl animate-fade-in">
+            <div className="flex items-center justify-between mb-4">
               <div>
-                <h2 className="text-xl font-black">FitFuel Order Form</h2>
+                <h2 className="text-xl font-black">FitFuel Order Booking Form</h2>
                 <p className="text-brand-muted text-xs mt-0.5">
                   Cash on Delivery · Total: <span className="text-brand-green font-bold">₹{total.toFixed(0)}</span>
                 </p>
               </div>
-              <div className="flex items-center gap-3">
-                <a
-                  href="https://docs.google.com/forms/d/e/1FAIpQLSdBqDYPjFvacQKqRwjlt-C0GDhcabL8Sx04Hz-5CT_8gruDYA/viewform?usp=publish-editor"
-                  target="_blank"
-                  rel="noreferrer"
-                  className="text-xs text-brand-green hover:underline font-semibold"
-                >
-                  Open in New Tab ↗
-                </a>
-                <button onClick={() => setShowCodModal(false)} className="text-brand-muted hover:text-white text-xl leading-none">✕</button>
-              </div>
+              <button onClick={() => setShowCodModal(false)} className="text-brand-muted hover:text-white text-xl leading-none">✕</button>
             </div>
 
-            {/* Embedded Google Form */}
-            <div className="rounded-xl overflow-hidden border border-brand-border bg-white mb-5">
-              <iframe
-                title="FitFuel Google Order Form"
-                src="https://docs.google.com/forms/d/e/1FAIpQLSdBqDYPjFvacQKqRwjlt-C0GDhcabL8Sx04Hz-5CT_8gruDYA/viewform?embedded=true"
-                width="100%"
-                height="480"
-                frameBorder="0"
-                marginHeight="0"
-                marginWidth="0"
-              >
-                Loading Google Form…
-              </iframe>
-            </div>
-
-            {/* Confirm & Save Order in FitFuel DB + Admin Notification */}
-            <form onSubmit={handleBookCodOrder} className="space-y-4 border-t border-brand-border pt-4">
-              <p className="text-xs text-brand-muted">
-                After submitting the Google Form above, confirm your details below to record the order in FitFuel and notify the Admin dashboard:
-              </p>
+            <form onSubmit={handleBookCodOrder} className="space-y-4">
               <div>
                 <label className="label">Your Name <span className="text-red-400">*</span></label>
                 <input name="fullName" value={form.fullName} onChange={handleChange} className="input" placeholder="Enter your full name" required />

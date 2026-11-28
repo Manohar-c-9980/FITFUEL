@@ -12,9 +12,11 @@ export default function ProfilePage() {
   const [addrForm, setAddrForm] = useState({ label: "Home", fullName: "", phone: "", addressLine1: "", city: "", state: "", pincode: "", isDefault: false });
   const [loading, setLoading] = useState(false);
   const [showAddrForm, setShowAddrForm] = useState(false);
+  const [myReviews, setMyReviews] = useState([]);
 
   useEffect(() => {
     api.get("/api/orders/addresses").then(({ data }) => setAddresses(data.data.addresses)).catch(() => {});
+    api.get("/api/feedback/my-feedback").then(({ data }) => setMyReviews(data.data.reviews || [])).catch(() => {});
   }, []);
 
   const updateProfile = async (e) => {
@@ -65,7 +67,7 @@ export default function ProfilePage() {
     toast.success("Address deleted.");
   };
 
-  const TABS = [["profile","👤 Profile"],["password","🔒 Password"],["addresses","📍 Addresses"]];
+  const TABS = [["profile","👤 Profile"],["password","🔒 Password"],["addresses","📍 Addresses"],["reviews","⭐ My Feedback"]];
 
   return (
     <div className="max-w-3xl mx-auto px-4 sm:px-6 lg:px-8 py-10">
@@ -173,6 +175,35 @@ export default function ProfilePage() {
             </div>
           ) : (
             <button onClick={() => setShowAddrForm(true)} className="btn-outline w-full">+ Add New Address</button>
+          )}
+        </div>
+      )}
+
+      {tab === "reviews" && (
+        <div className="space-y-4">
+          {myReviews.length === 0 ? (
+            <div className="card p-10 text-center text-brand-muted">
+              You haven't submitted any feedback yet. Once an order is delivered, you can rate & review your meals!
+            </div>
+          ) : (
+            myReviews.map((r) => (
+              <div key={r.id} className="card p-5">
+                <div className="flex items-center justify-between gap-2 mb-2">
+                  <span className="font-bold text-sm">{r.food?.name}</span>
+                  <span className="text-yellow-400 text-sm">{"★".repeat(r.rating)}{"☆".repeat(5 - r.rating)}</span>
+                </div>
+                {r.comment && <p className="text-brand-muted text-sm mb-2">{r.comment}</p>}
+                {r.adminReply && (
+                  <div className="mt-2 pl-3 border-l-2 border-brand-green">
+                    <p className="text-brand-green text-xs font-bold">FitFuel Reply:</p>
+                    <p className="text-brand-muted text-xs">{r.adminReply}</p>
+                  </div>
+                )}
+                <p className="text-[11px] text-brand-muted mt-2">
+                  Order #{r.order?.orderNumber} · {new Date(r.createdAt).toLocaleDateString("en-IN")}
+                </p>
+              </div>
+            ))
           )}
         </div>
       )}

@@ -2,6 +2,7 @@ import React, { useEffect, useState } from "react";
 import { useParams, Link, useNavigate } from "react-router-dom";
 import api from "../utils/api";
 import { useCart } from "../context/CartContext";
+import { useAuth } from "../context/AuthContext";
 import FoodCard from "../components/ui/FoodCard";
 import LoadingSpinner from "../components/ui/LoadingSpinner";
 import toast from "react-hot-toast";
@@ -36,23 +37,64 @@ export default function FoodDetailPage() {
   const { id } = useParams();
   const navigate = useNavigate();
   const { addItem } = useCart();
+  const { user } = useAuth();
   const [food, setFood] = useState(null);
   const [related, setRelated] = useState([]);
   const [reviews, setReviews] = useState([]);
   const [loading, setLoading] = useState(true);
   const [qty, setQty] = useState(1);
+  const [eligibleOrderId, setEligibleOrderId] = useState(null);
+  const [myRating, setMyRating] = useState(5);
+  const [myComment, setMyComment] = useState("");
+  const [submittingReview, setSubmittingReview] = useState(false);
 
-  useEffect(() => {
-    setLoading(true);
+  const loadFood = () => {
     api.get(`/api/foods/${id}`)
       .then(({ data }) => {
-        setFood(data.data.food);
+        const f = data.data.food;
+        setFood(f);
         setRelated(data.data.related);
-        setReviews(data.data.food.feedback || []);
+        setReviews(f.feedback || []);
+        if (user) {
+          api.get("/api/orders/my-orders?limit=50")
+            .then(({ data: oData }) => {
+              const delivered = (oData.data.orders || []).find(
+                (o) => o.status === "DELIVERED" && o.items?.some((it) => it.foodId === f.id)
+              );
+              setEligibleOrderId(delivered ? delivered.id : null);
+            })
+            .catch(() => {});
+        }
       })
       .catch(console.error)
       .finally(() => setLoading(false));
-  }, [id]);
+  };
+
+  useEffect(() => {
+    setLoading(true);
+    loadFood();
+  }, [id, user]);
+
+  const handleSubmitFeedback = async (e) => {
+    e.preventDefault();
+    if (!eligibleOrderId) return;
+    setSubmittingReview(true);
+    try {
+      await api.post("/api/feedback", {
+        foodId: food.id,
+        orderId: eligibleOrderId,
+        rating: myRating,
+        comment: myComment,
+      });
+      toast.success("Feedback submitted! Thank you.");
+      setMyComment("");
+      loadFood();
+    } catch (err) {
+      toast.error(err.response?.data?.message || "Failed to submit feedback.");
+    } finally {
+      setSubmittingReview(false);
+    }
+  };
 
   if (loading) return <LoadingSpinner />;
   if (!food) return <div className="text-center py-20 text-brand-muted">Food not found.</div>;
@@ -165,10 +207,41 @@ export default function FoodDetailPage() {
         </div>
       </div>
 
-      {/* Reviews */}
-      {reviews.length > 0 && (
-        <section className="mb-16">
-          <h2 className="text-2xl font-black mb-6">Customer <span className="gradient-text">Reviews</span></h2>
+      {/* Reviews & Feedback */}
+      <section className="mb-16">
+        <h2 className="text-2xl font-black mb-6">Customer <span className="gradient-text">Feedback</span></h2>
+
+        {/* Submit Feedback Form (for verified delivered purchase) */}
+        {user ? (
+          eligibleOrderId ? (
+            <form onSubmit={handleSubmitFeedback} className="card p-5 mb-6 space-y-4">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <h3 className="font-bold text-sm">Leave Your Feedback</h3>
+                <StarRating rating={myRating} onRate={setMyRating} interactive />
+              </div>
+              <textarea
+                value={myComment}
+                onChange={(e) => setMyComment(e.target.value)}
+                rows={2}
+                placeholder="Share your experience with this meal..."
+                className="input resize-none text-sm"
+              />
+              <button type="submit" disabled={submittingReview} className="btn-primary py-2 px-5 text-sm disabled:opacity-50">
+                {submittingReview ? "Submitting..." : "Submit Feedback ⭐"}
+              </button>
+            </form>
+          ) : (
+            <p className="text-brand-muted text-sm card p-4 mb-6">
+              Order this meal and once it is marked <strong className="text-white">Delivered</strong>, you can leave verified feedback here or in <Link to="/orders" className="text-brand-green hover:underline">My Orders</Link>.
+            </p>
+          )
+        ) : (
+          <p className="text-brand-muted text-sm card p-4 mb-6">
+            <Link to="/login" className="text-brand-green font-bold hover:underline">Login</Link> after ordering to leave feedback.
+          </p>
+        )}
+
+        {reviews.length > 0 ? (
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             {reviews.map((r) => (
               <div key={r.id} className="card p-5">
@@ -193,8 +266,10 @@ export default function FoodDetailPage() {
               </div>
             ))}
           </div>
-        </section>
-      )}
+        ) : (
+          <p className="text-brand-muted text-sm">No reviews yet. Be the first to review after your order is delivered!</p>
+        )}
+      </section>
 
       {/* Related Foods */}
       {related.length > 0 && (

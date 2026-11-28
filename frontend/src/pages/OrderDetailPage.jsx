@@ -100,7 +100,7 @@ export default function OrderDetailPage() {
                 </div>
 
                 {order.status === "DELIVERED" && (
-                  <div className="mt-3 pl-18">
+                  <div className="mt-3 sm:pl-16">
                     {existingReview ? (
                       <div className="bg-brand-dark/60 border border-brand-border rounded-xl p-3 text-sm">
                         <div className="flex items-center gap-2 mb-1">
