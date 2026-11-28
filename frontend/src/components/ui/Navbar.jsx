@@ -41,6 +41,7 @@ export default function Navbar() {
           {/* Desktop nav */}
           <div className="hidden md:flex items-center gap-6">
             <Link to="/menu" className="nav-link">Menu</Link>
+            <Link to="/feedback" className="nav-link">Feedback</Link>
             {isAdmin && (
               <Link to="/admin" className="nav-link flex items-center gap-1">
                 Admin
@@ -137,6 +138,7 @@ export default function Navbar() {
         {menuOpen && (
           <div className="md:hidden border-t border-brand-border py-4 space-y-2">
             <Link to="/menu" onClick={() => setMenuOpen(false)} className="block px-4 py-2 nav-link">Menu</Link>
+            <Link to="/feedback" onClick={() => setMenuOpen(false)} className="block px-4 py-2 nav-link">Feedback</Link>
             <Link to="/cart" onClick={() => setMenuOpen(false)} className="block px-4 py-2 nav-link">Cart ({totalItems})</Link>
             {user && <Link to="/orders" onClick={() => setMenuOpen(false)} className="block px-4 py-2 nav-link">My Orders</Link>}
             {user && <Link to="/profile" onClick={() => setMenuOpen(false)} className="block px-4 py-2 nav-link">Profile</Link>}

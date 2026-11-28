@@ -223,7 +223,7 @@ model Feedback {
   rating     Int
   comment    String?
   adminReply String?
-  isPublished Boolean @default(true)
+  isPublished Boolean @default(false)
   repliedAt  DateTime?
   createdAt  DateTime @default(now())
   updatedAt  DateTime @updatedAt

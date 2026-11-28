@@ -7,34 +7,79 @@ import { asyncHandler, createError } from "../middleware/errorHandler.js";
 
 const router = express.Router();
 
+// ── GET /api/feedback/published (public: admin-selected feedback) ─────────────
+router.get("/published", asyncHandler(async (req, res) => {
+  const { limit = 12 } = req.query;
+  const reviews = await prisma.feedback.findMany({
+    where: { isPublished: true },
+    orderBy: { createdAt: "desc" },
+    take: parseInt(limit),
+    include: {
+      user: { select: { id: true, name: true } },
+      food: { select: { id: true, name: true, slug: true } },
+    },
+  });
+  res.json({ success: true, data: { reviews } });
+}));
+
 // ── POST /api/feedback ─────────────────────────────────────────────────────────
 router.post(
   "/",
   authenticate,
   [
     body("foodId").notEmpty(),
-    body("orderId").notEmpty(),
+    body("orderId").optional({ values: "falsy" }),
     body("rating").isInt({ min: 1, max: 5 }),
     body("comment").optional().trim().isLength({ max: 500 }),
   ],
   validate,
   asyncHandler(async (req, res) => {
-    const { foodId, orderId, rating, comment } = req.body;
+    const { foodId, orderId: rawOrderId, rating, comment } = req.body;
 
-    // Verify this user purchased this food in this order
-    const orderItem = await prisma.orderItem.findFirst({
-      where: { orderId, foodId, order: { userId: req.user.id, status: "DELIVERED" } },
-    });
-    if (!orderItem) throw createError("You can only review foods from your completed orders.", 403);
+    let resolvedOrderId = rawOrderId;
+    if (resolvedOrderId) {
+      const orderItem = await prisma.orderItem.findFirst({
+        where: { orderId: resolvedOrderId, foodId, order: { userId: req.user.id, status: { notIn: ["CANCELLED", "REFUNDED"] } } },
+      });
+      if (!orderItem) throw createError("You can only review foods from your orders.", 403);
+    } else {
+      const matchedItem = await prisma.orderItem.findFirst({
+        where: { foodId, order: { userId: req.user.id, status: { notIn: ["CANCELLED", "REFUNDED"] } } },
+        orderBy: { createdAt: "desc" },
+      });
+      if (matchedItem) {
+        resolvedOrderId = matchedItem.orderId;
+      } else {
+        const latestOrder = await prisma.order.findFirst({
+          where: { userId: req.user.id, status: { notIn: ["CANCELLED", "REFUNDED"] } },
+          orderBy: { createdAt: "desc" },
+        });
+        if (!latestOrder) throw createError("Please place an order before submitting feedback.", 403);
+        resolvedOrderId = latestOrder.id;
+      }
+    }
 
     const feedback = await prisma.feedback.upsert({
-      where: { userId_foodId_orderId: { userId: req.user.id, foodId, orderId } },
-      update: { rating, comment },
-      create: { userId: req.user.id, foodId, orderId, rating, comment },
-      include: { user: { select: { id: true, name: true } } },
+      where: { userId_foodId_orderId: { userId: req.user.id, foodId, orderId: resolvedOrderId } },
+      update: { rating, comment, isPublished: false },
+      create: { userId: req.user.id, foodId, orderId: resolvedOrderId, rating, comment, isPublished: false },
+      include: {
+        user: { select: { id: true, name: true } },
+        food: { select: { id: true, name: true } },
+      },
     });
 
-    res.status(201).json({ success: true, message: "Review submitted.", data: { feedback } });
+    // Notify admin of new feedback awaiting approval
+    await prisma.notification.create({
+      data: {
+        type: "NEW_FEEDBACK",
+        title: `New Feedback from ${feedback.user.name}`,
+        message: `${feedback.food.name} — ${rating}★${comment ? `: "${comment}"` : ""}`,
+        data: { feedbackId: feedback.id, foodId },
+      },
+    }).catch(() => {});
+
+    res.status(201).json({ success: true, message: "Feedback sent to admin for review.", data: { feedback } });
   })
 );
 

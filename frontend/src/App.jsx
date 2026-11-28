@@ -19,6 +19,7 @@ import CheckoutPage from "./pages/CheckoutPage";
 import OrderSuccessPage from "./pages/OrderSuccessPage";
 import LoginPage from "./pages/LoginPage";
 import RegisterPage from "./pages/RegisterPage";
+import FeedbackPage from "./pages/FeedbackPage";
 import ProfilePage from "./pages/ProfilePage";
 import OrderHistoryPage from "./pages/OrderHistoryPage";
 import OrderDetailPage from "./pages/OrderDetailPage";
@@ -66,6 +67,7 @@ export default function App() {
               {/* Public customer routes */}
               <Route path="/" element={<CustomerLayout><HomePage /></CustomerLayout>} />
               <Route path="/menu" element={<CustomerLayout><MenuPage /></CustomerLayout>} />
+              <Route path="/feedback" element={<CustomerLayout><FeedbackPage /></CustomerLayout>} />
               <Route path="/food/:id" element={<CustomerLayout><FoodDetailPage /></CustomerLayout>} />
               <Route path="/cart" element={<CustomerLayout><CartPage /></CustomerLayout>} />
               <Route path="/login" element={<CustomerLayout><LoginPage /></CustomerLayout>} />

@@ -7,15 +7,17 @@ export default function AdminFeedback() {
   const [reviews, setReviews] = useState([]);
   const [loading, setLoading] = useState(true);
   const [replyForms, setReplyForms] = useState({});
+  const [filter, setFilter] = useState("all"); // "all" | "pending" | "published"
 
   useEffect(() => {
     api.get("/api/feedback").then(({ data }) => setReviews(data.data.reviews)).catch(console.error).finally(() => setLoading(false));
   }, []);
 
   const togglePublish = async (review) => {
-    await api.patch(`/api/feedback/${review.id}`, { isPublished: !review.isPublished });
-    setReviews((prev) => prev.map((r) => r.id === review.id ? { ...r, isPublished: !r.isPublished } : r));
-    toast.success(`Review ${review.isPublished ? "hidden" : "published"}.`);
+    const nextState = !review.isPublished;
+    await api.patch(`/api/feedback/${review.id}`, { isPublished: nextState });
+    setReviews((prev) => prev.map((r) => r.id === review.id ? { ...r, isPublished: nextState } : r));
+    toast.success(nextState ? "Feedback selected & displayed on site!" : "Feedback hidden from site.");
   };
 
   const submitReply = async (reviewId) => {
@@ -29,30 +31,67 @@ export default function AdminFeedback() {
 
   if (loading) return <LoadingSpinner size="md" />;
 
+  const pendingCount = reviews.filter((r) => !r.isPublished).length;
+  const publishedCount = reviews.filter((r) => r.isPublished).length;
+  const filtered = reviews.filter((r) =>
+    filter === "pending" ? !r.isPublished : filter === "published" ? r.isPublished : true
+  );
+
   return (
     <div className="space-y-6 animate-fade-in">
-      <h1 className="text-2xl font-black">Customer Feedback</h1>
+      <div className="flex flex-wrap items-center justify-between gap-4">
+        <div>
+          <h1 className="text-2xl font-black">Customer Feedback</h1>
+          <p className="text-brand-muted text-sm">Only selected (published) feedback is displayed to customers.</p>
+        </div>
+        <div className="flex gap-2">
+          {[
+            ["all", `All (${reviews.length})`],
+            ["pending", `Pending (${pendingCount})`],
+            ["published", `Displayed (${publishedCount})`],
+          ].map(([key, label]) => (
+            <button
+              key={key}
+              onClick={() => setFilter(key)}
+              className={`px-3 py-2 rounded-xl text-xs font-bold transition-colors ${
+                filter === key ? "bg-brand-green text-brand-dark" : "bg-brand-card border border-brand-border text-brand-muted hover:text-white"
+              }`}
+            >
+              {label}
+            </button>
+          ))}
+        </div>
+      </div>
 
-      {reviews.length === 0 ? (
-        <div className="card p-10 text-center text-brand-muted">No reviews yet.</div>
-      ) : reviews.map((r) => (
-        <div key={r.id} className={`card p-5 ${!r.isPublished ? "opacity-60" : ""}`}>
-          <div className="flex items-start justify-between gap-4 mb-3">
+      {filtered.length === 0 ? (
+        <div className="card p-10 text-center text-brand-muted">No feedback in this category.</div>
+      ) : filtered.map((r) => (
+        <div key={r.id} className={`card p-5 ${!r.isPublished ? "border-yellow-500/30" : "border-brand-green/30"}`}>
+          <div className="flex flex-wrap items-start justify-between gap-4 mb-3">
             <div>
               <div className="flex items-center gap-2 mb-1">
                 <span className="font-bold">{r.user?.name}</span>
                 <span className="text-brand-muted text-xs">{r.user?.email}</span>
               </div>
-              <p className="text-brand-muted text-xs mb-1">Food: <span className="text-white">{r.food?.name}</span></p>
+              <p className="text-brand-muted text-xs mb-1">Food: <span className="text-white font-medium">{r.food?.name}</span></p>
               <div className="flex gap-0.5">
                 {[1,2,3,4,5].map((s) => <span key={s} className={s <= r.rating ? "text-yellow-400" : "text-brand-border"}>★</span>)}
               </div>
             </div>
             <div className="flex items-center gap-2 shrink-0">
-              <button onClick={() => togglePublish(r)} className={`text-xs font-bold ${r.isPublished ? "text-red-400" : "text-brand-green"}`}>
-                {r.isPublished ? "Hide" : "Publish"}
+              <button
+                onClick={() => togglePublish(r)}
+                className={`px-3 py-1.5 rounded-xl text-xs font-bold transition-colors ${
+                  r.isPublished
+                    ? "bg-red-500/10 text-red-400 hover:bg-red-500/20"
+                    : "bg-brand-green text-brand-dark hover:bg-lime-400"
+                }`}
+              >
+                {r.isPublished ? "Hide from Site" : "✓ Display on Site"}
               </button>
-              <span className={r.isPublished ? "badge-green" : "badge-red"}>{r.isPublished ? "Published" : "Hidden"}</span>
+              <span className={r.isPublished ? "badge-green" : "badge-yellow"}>
+                {r.isPublished ? "Displayed" : "Pending"}
+              </span>
             </div>
           </div>
 

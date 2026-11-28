@@ -32,15 +32,18 @@ function StarRating({ rating }) {
 export default function HomePage() {
   const [featured, setFeatured] = useState([]);
   const [categories, setCategories] = useState([]);
+  const [publishedFeedback, setPublishedFeedback] = useState([]);
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
     Promise.all([
       api.get("/api/foods?sort=popularity&limit=6"),
       api.get("/api/categories"),
-    ]).then(([foodsRes, catsRes]) => {
+      api.get("/api/feedback/published?limit=6").catch(() => ({ data: { data: { reviews: [] } } })),
+    ]).then(([foodsRes, catsRes, fbRes]) => {
       setFeatured(foodsRes.data.data.foods);
       setCategories(catsRes.data.data.categories);
+      setPublishedFeedback(fbRes.data.data.reviews || []);
     }).catch(console.error).finally(() => setLoading(false));
   }, []);
 
@@ -160,17 +163,29 @@ export default function HomePage() {
         </div>
       </section>
 
-      {/* ── Testimonials ───────────────────────────────────────────────────── */}
+      {/* ── Testimonials (Admin-Selected Feedback) ──────────────────────────── */}
       <section className="py-20 bg-brand-card/30">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="text-center mb-14">
             <h2 className="section-title mb-3">What Athletes <span className="gradient-text">Say</span></h2>
-            <p className="text-brand-muted">Real results, real people.</p>
+            <p className="text-brand-muted mb-5">Real results, real people.</p>
+            <Link to="/feedback" className="btn-outline py-2.5 px-6 text-sm inline-block">
+              Give Feedback ⭐
+            </Link>
           </div>
 
           <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-            {TESTIMONIALS.map((t) => (
-              <div key={t.name} className="card p-6">
+            {(publishedFeedback.length > 0
+              ? publishedFeedback.map((fb) => ({
+                  id: fb.id,
+                  name: fb.user?.name || "Customer",
+                  role: fb.food?.name || "FitFuel Customer",
+                  rating: fb.rating,
+                  text: fb.comment || "Great meal!",
+                }))
+              : TESTIMONIALS
+            ).map((t, idx) => (
+              <div key={t.id || idx} className="card p-6">
                 <StarRating rating={t.rating} />
                 <p className="text-brand-muted mt-4 mb-6 leading-relaxed text-sm">"{t.text}"</p>
                 <div className="flex items-center gap-3">

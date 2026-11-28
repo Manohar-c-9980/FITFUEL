@@ -86,7 +86,7 @@ export default function FoodDetailPage() {
         rating: myRating,
         comment: myComment,
       });
-      toast.success("Feedback submitted! Thank you.");
+      toast.success("Feedback sent to Admin for review! Thank you.");
       setMyComment("");
       loadFood();
     } catch (err) {

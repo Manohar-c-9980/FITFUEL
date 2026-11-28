@@ -32,7 +32,7 @@ export default function OrderDetailPage() {
         rating: state.rating || 5,
         comment: state.comment || "",
       });
-      toast.success("Review submitted! Thank you.");
+      toast.success("Feedback sent to Admin for review! Thank you.");
       fetchOrder();
     } catch (err) {
       toast.error(err.response?.data?.message || "Failed to submit review.");

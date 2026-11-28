@@ -189,7 +189,12 @@ export default function ProfilePage() {
             myReviews.map((r) => (
               <div key={r.id} className="card p-5">
                 <div className="flex items-center justify-between gap-2 mb-2">
-                  <span className="font-bold text-sm">{r.food?.name}</span>
+                  <div className="flex items-center gap-2">
+                    <span className="font-bold text-sm">{r.food?.name}</span>
+                    <span className={r.isPublished ? "badge-green" : "badge-yellow"}>
+                      {r.isPublished ? "Displayed" : "Pending Admin Review"}
+                    </span>
+                  </div>
                   <span className="text-yellow-400 text-sm">{"★".repeat(r.rating)}{"☆".repeat(5 - r.rating)}</span>
                 </div>
                 {r.comment && <p className="text-brand-muted text-sm mb-2">{r.comment}</p>}
